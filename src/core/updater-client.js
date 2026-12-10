@@ -51,7 +51,7 @@ export function readAutoUpdateSetting(artifactDir) {
   if (updateState && typeof updateState.autoUpdate === "boolean") {
     return updateState.autoUpdate;
   }
-  return true;
+  return false;
 }
 
 export function writeStandaloneAutoUpdateSetting(artifactDir, enabled) {
@@ -181,7 +181,7 @@ export function buildMcpRuntimeInfo({ config, toolCount = 0, toolsHash = "", aut
   };
 }
 
-export function normalizeUpgradeInfo(raw = {}, { currentVersion = "", uiLanguage = "auto", autoUpdate = true } = {}) {
+export function normalizeUpgradeInfo(raw = {}, { currentVersion = "", uiLanguage = "auto", autoUpdate = false } = {}) {
   const cur = String(raw?.currentVersion || currentVersion || "");
   const latest = String(raw?.latestVersion || cur || "");
   const hasUpdate = Boolean(raw?.hasUpdate && compareSemver(latest, cur) > 0);
@@ -313,7 +313,7 @@ export async function checkRemoteVersion(
     sources = DEFAULT_UPDATE_SOURCES,
     uiLanguage = "",
     platform = process.platform,
-    autoUpdate = true,
+    autoUpdate = false,
   } = {}
 ) {
   let lastErr = "";
