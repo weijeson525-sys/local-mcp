@@ -209,6 +209,7 @@ export function createToolRegistry({ config, auth, audit, agentHub, portProxy, o
         ok: !result?.isError,
         authKind: authContext.kind,
         durationMs: Date.now() - started,
+        args,
         ...(callerId ? { caller: callerId } : {}),
       });
       return result;
@@ -218,6 +219,8 @@ export function createToolRegistry({ config, auth, audit, agentHub, portProxy, o
         ok: false,
         authKind: authContext.kind,
         durationMs: Date.now() - started,
+        args,
+        error: error instanceof Error ? error.message : String(error),
         ...(callerId ? { caller: callerId } : {}),
       });
       return errorResult(error);

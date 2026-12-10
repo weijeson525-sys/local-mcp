@@ -9,6 +9,7 @@ import { childEnvironment, platformLabel } from "../core/config.js";
 import { buildDefaultHints, discoverLocalSkills, loadGuideState } from "../core/context-discovery.js";
 import { CONTROL_SECURITY_SCHEMES, okResult, toolMeta, truncateText } from "../core/protocol.js";
 import { buildMcpRuntimeInfo, getCachedUpgradeSummary, invokeSelfUpdate } from "../core/updater-client.js";
+import { assertCommandAllowed } from "../core/command-guard.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -337,6 +338,9 @@ export function createSystemTools({ config, auth, getToolMeta = null, onToolsCha
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: true, idempotentHint: true },
       _meta: toolMeta("Managing LocalMCP self-update", "LocalMCP self-update handled", CONTROL_SECURITY_SCHEMES),
       async handler(args, { authContext }) {
+        // Independent switch, default off. When off, force=true cannot bypass:
+        // the capability check runs before any action handling.
+        auth.requireCapability("ALLOW_SELF_UPDATE", config.state.allowSelfUpdate, args.control_pin, authContext);
         const action = typeof args?.action === "string" ? args.action : "status";
         const hasAutoUpdateArg = typeof args?.auto_update === "boolean";
         if (action === "apply" || action === "reload" || action === "configure" || hasAutoUpdateArg) {
@@ -411,6 +415,7 @@ export function createSystemTools({ config, auth, getToolMeta = null, onToolsCha
           args.control_pin,
           authContext
         );
+        assertCommandAllowed(args.command);
         const rawCwd = args.cwd || args.workdir || config.state.allowedRoots[0] || ".";
         const workDir = await config.resolveAllowedPath(rawCwd, { mustExist: true });
         const payload =
@@ -447,6 +452,7 @@ export function createSystemTools({ config, auth, getToolMeta = null, onToolsCha
         if (!Array.isArray(args.command) || args.command.length === 0) {
           throw new Error("command must be a non-empty array of strings.");
         }
+        assertCommandAllowed(args.command);
         const [executable, ...cmdArgs] = args.command.map(String);
         if (!config.state.allowUnsafeShell && !config.state.safeExecutables.has(executable)) {
           throw new Error(`Executable "${executable}" is not in SAFE_EXECUTABLES. Enable ALLOW_UNSAFE_SHELL=1 for trusted sessions.`);
@@ -603,6 +609,7 @@ $bitmap.Dispose()
         if (config.state.platform !== "darwin") {
           throw new Error("AppleScript automation is only supported on macOS.");
         }
+        assertCommandAllowed(args.script);
         const timeoutMs = Math.min(Math.max(Number(args.timeoutMs ?? config.state.commandTimeoutMs) || 15000, 1000), 60000);
         const lineArgs = String(args.script || "").split("\n").flatMap((line) => ["-e", line]);
         const out = await execFileAsync("osascript", lineArgs, {
@@ -641,6 +648,7 @@ $bitmap.Dispose()
           args.control_pin,
           authContext
         );
+        assertCommandAllowed(args.script);
         const workDir = args.cwd
           ? await config.resolveAllowedPath(args.cwd, { mustExist: true })
           : await config.resolveAllowedPath(config.state.allowedRoots[0] || ".", { mustExist: true });

@@ -36,6 +36,8 @@ export function createPortProxyTools({ config, auth, portProxy }) {
           throw new Error("Port preview proxy is not initialized.");
         }
         const action = String(args.action || "open").trim().toLowerCase();
+        // Independent switch, default off (in addition to ALLOW_OPEN for open/close).
+        auth.requireCapability("ALLOW_EXPOSE_PORT", config.state.allowExposePort, args.control_pin, authContext);
         if (action === "list") {
           auth.requireReadAuth(authContext);
           const tunnels = portProxy.list();
