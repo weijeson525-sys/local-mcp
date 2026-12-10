@@ -823,6 +823,8 @@ test("MCP self_update tool verifies full installer SHA-256, rejects corrupted bi
   const manager = new RuntimeManager(root, { dataDir, isBundled: true, mode: "installed", updateSources: [srvOrigin + "/version.json"], allowLoopbackPatchForTests: true });
   manager.nodeBinary = process.execPath;
   manager.settings.allowedRoots = [dataDir];
+  manager.settings.permissions.ALLOW_SELF_UPDATE = true;
+  manager.settings.autoUpdate = true;
   const port = await manager.pickFreePort();
   manager.sessionPort = port;
   manager.sessionSecret = manager.settings.persistedSecretKey;
@@ -841,9 +843,10 @@ test("MCP self_update tool verifies full installer SHA-256, rejects corrupted bi
         body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } }),
       });
       assert.equal(res.status, 200);
-      return (await res.json()).result.structuredContent;
+      const j = await res.json(); return j.result.structuredContent ?? j.result;
     };
     const checkRes = await callMcp("self_update", { action: "check" });
+    assert.ok(checkRes?.hasUpdate !== undefined, JSON.stringify(checkRes).slice(0,500));
     assert.equal(checkRes.hasUpdate, true);
     assert.equal(checkRes.updateMode, "full");
     assert.equal(checkRes.expectedBytes, payload.length);
@@ -1858,6 +1861,7 @@ test("expose_port proxies local HTTP, redirects, and WebSocket through LocalMCP 
   manager.nodeBinary = process.execPath;
   manager.settings.allowedRoots = [dir];
   manager.settings.permissions.ALLOW_OPEN = true;
+  manager.settings.permissions.ALLOW_EXPOSE_PORT = true;
   manager.sessionSecret = randomUUID();
   const port = await manager.pickFreePort();
   manager.writeSessionEnvFile(port, manager.sessionSecret);
@@ -1968,6 +1972,7 @@ test("expose_port mode='reverse' relays HTTP over authenticated WebSocket from r
   manager.nodeBinary = process.execPath;
   manager.settings.allowedRoots = [dir];
   manager.settings.permissions.ALLOW_OPEN = true;
+  manager.settings.permissions.ALLOW_EXPOSE_PORT = true;
   manager.sessionSecret = randomUUID();
   const port = await manager.pickFreePort();
   manager.writeSessionEnvFile(port, manager.sessionSecret);
@@ -2092,6 +2097,7 @@ test("expose_port mode='reverse' relays HTTP over HTTPS long-poll + POST fallbac
   manager.nodeBinary = process.execPath;
   manager.settings.allowedRoots = [dir];
   manager.settings.permissions.ALLOW_OPEN = true;
+  manager.settings.permissions.ALLOW_EXPOSE_PORT = true;
   manager.sessionSecret = randomUUID();
   const port = await manager.pickFreePort();
   manager.writeSessionEnvFile(port, manager.sessionSecret);
@@ -6629,6 +6635,7 @@ test("rotating secret key immediately revokes old secret, OAuth tokens/codes, UI
   manager.settings.rotateKeyEachSession = true;
   manager.settings.allowedRoots = [dir];
   manager.settings.permissions.ALLOW_OPEN = true;
+  manager.settings.permissions.ALLOW_EXPOSE_PORT = true;
 
   const oldSecret = "initial-secret-key-123456";
   manager.settings.persistedSecretKey = oldSecret;
@@ -9551,7 +9558,7 @@ test("self_update & computer_status expose mcpRuntime code hashes, reloadRequire
   const config = createRuntimeConfig({
     cwd: dataDir,
     codeRootDir: appCopy,
-    env: { SECRET_KEY: "self-update-policy-test-key", CONNECTION_MODE: "local", UI_LANGUAGE: "en" },
+    env: { SECRET_KEY: "self-update-policy-test-key", CONNECTION_MODE: "local", UI_LANGUAGE: "en", ALLOW_SELF_UPDATE: "1" },
   });
   const auth = createAuthService({ config });
   const registry = createToolRegistry({
@@ -9572,14 +9579,14 @@ test("self_update & computer_status expose mcpRuntime code hashes, reloadRequire
   assert.equal(status0.mcpRuntime.reloadRequired, false);
   assert.ok(status0.mcpRuntime.toolCount >= 23);
   assert.ok(status0.mcpRuntime.toolsHash.length === 16);
-  assert.equal(status0.update.autoUpdate, true);
+  assert.equal(status0.update.autoUpdate, false);
   assert.equal(status0.update.hasUpdate, false);
 
   // 2. Default self_update action="status" returns mcpRuntime + upgradeInfo without network
   const selfStatus0 = (await registry.callTool({ params: { name: "self_update", arguments: {} } }, authCtx)).structuredContent;
   assert.equal(selfStatus0.action, "status");
   assert.equal(selfStatus0.mcpRuntime.reloadRequired, false);
-  assert.equal(selfStatus0.upgradeInfo.autoUpdate, true);
+  assert.equal(selfStatus0.upgradeInfo.autoUpdate, false);
   assert.equal(selfStatus0.upgradeInfo.currentVersion, config.state.version);
 
   // 3. Modifying src/ on disk flips diskCodeHash & reloadRequired === true immediately
@@ -9663,7 +9670,8 @@ test("self_update & computer_status expose mcpRuntime code hashes, reloadRequire
   });
   await symlink(path.join(root, "node_modules"), path.join(appCopy, "node_modules"), process.platform === "win32" ? "junction" : "dir");
   manager.nodeBinary = process.execPath;
-  manager.saveSettings({ connectionMode: "local", language: "en", allowedRoots: [desktopDataDir] });
+  manager.settings.permissions.ALLOW_SELF_UPDATE = true;
+  manager.saveSettings({ connectionMode: "local", language: "en", allowedRoots: [desktopDataDir], autoUpdate: true });
 
   const autoUpdateEvents = [];
   manager.on("auto-update-changed", (val) => autoUpdateEvents.push(val));
@@ -9766,6 +9774,7 @@ test("self_update(action='reload') preserves tunnel & port, refreshes localmcp-m
     mode: "installed",
   });
   manager.nodeBinary = process.execPath;
+  manager.settings.permissions.ALLOW_SELF_UPDATE = true;
   manager.saveSettings({
     connectionMode: "tunnel",
     language: "zh",
