@@ -1748,7 +1748,7 @@ class RuntimeManager extends EventEmitter {
       frpSubdomain: "",
       frpPublicUrl: "",
       autoConnect: false,
-      autoUpdate: true,
+      autoUpdate: false,
       autoScanDrives: true,
       autoInjectMesh: true,
       enabledSkillPacks: [],
@@ -1783,6 +1783,8 @@ class RuntimeManager extends EventEmitter {
             ? seed.ALLOW_APPLESCRIPT === "1"
             : process.platform === "darwin",
         ALLOW_AGENTS: seed.ALLOW_AGENTS !== undefined ? seed.ALLOW_AGENTS === "1" : true,
+        ALLOW_SELF_UPDATE: seed.ALLOW_SELF_UPDATE !== undefined ? seed.ALLOW_SELF_UPDATE === "1" : false,
+        ALLOW_EXPOSE_PORT: seed.ALLOW_EXPOSE_PORT !== undefined ? seed.ALLOW_EXPOSE_PORT === "1" : false,
       },
       manualAllowedRoots: defaultManualRoots,
       allowedRoots: Array.from(new Set([...detectedDrives, ...seedRoots])),
@@ -1844,7 +1846,7 @@ class RuntimeManager extends EventEmitter {
           windowBounds: normalizeWindowBounds(saved.windowBounds),
           preferredLocalPort: normalizePreferredLocalPort(saved.preferredLocalPort),
           autoConnect: Boolean(saved.autoConnect),
-          autoUpdate: saved.autoUpdate !== false,
+          autoUpdate: saved.autoUpdate === true,
           autoScanDrives,
           autoInjectMesh: saved.autoInjectMesh !== false,
           enabledSkillPacks: Array.isArray(saved.enabledSkillPacks)
@@ -2042,6 +2044,8 @@ class RuntimeManager extends EventEmitter {
         "ALLOW_GUI",
         "ALLOW_APPLESCRIPT",
         "ALLOW_AGENTS",
+        "ALLOW_SELF_UPDATE",
+        "ALLOW_EXPOSE_PORT",
       ]) {
         if (Object.prototype.hasOwnProperty.call(diskObj.permissions, permKey)) {
           sanitizedPerms[permKey] = Boolean(diskObj.permissions[permKey]);
@@ -2842,6 +2846,8 @@ class RuntimeManager extends EventEmitter {
       `ALLOW_GUI=${p.ALLOW_GUI ? "1" : "0"}`,
       `ALLOW_APPLESCRIPT=${p.ALLOW_APPLESCRIPT ? "1" : "0"}`,
       `ALLOW_AGENTS=${p.ALLOW_AGENTS !== false ? "1" : "0"}`,
+      `ALLOW_SELF_UPDATE=${p.ALLOW_SELF_UPDATE ? "1" : "0"}`,
+      `ALLOW_EXPOSE_PORT=${p.ALLOW_EXPOSE_PORT ? "1" : "0"}`,
       ...(this.binDir ? [`LOCAL_MCP_BIN_DIR=${this.binDir}`] : []),
       "",
     ];
@@ -3185,6 +3191,8 @@ class RuntimeManager extends EventEmitter {
       ALLOW_GUI: this.settings.permissions.ALLOW_GUI ? "1" : "0",
       ALLOW_APPLESCRIPT: this.settings.permissions.ALLOW_APPLESCRIPT ? "1" : "0",
       ALLOW_AGENTS: this.settings.permissions.ALLOW_AGENTS !== false ? "1" : "0",
+      ALLOW_SELF_UPDATE: this.settings.permissions.ALLOW_SELF_UPDATE ? "1" : "0",
+      ALLOW_EXPOSE_PORT: this.settings.permissions.ALLOW_EXPOSE_PORT ? "1" : "0",
       FORCE_COLOR: "0",
     };
     if (useElectronAsNode) {
