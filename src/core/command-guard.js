@@ -8,7 +8,7 @@
 
 const DENY_PATTERNS = [
   // Recursive force-delete of root/home/system dirs
-  { re: /\brm\s+(?:-[a-z]*[rf][a-z]*\s+)+(?:\/|~|\$HOME|\/Users|\/System|\/Library|\/etc|\/usr|\/var|\/bin|\/sbin)(?:\s|\/|$)/i, label: "rm -rf on system/home path" },
+  { re: /\brm\s+(?:(?:-[a-z]*[rf][a-z]*|--recursive|--force|--no-preserve-root)\s+)+(?:\/|~|\$HOME|\/Users|\/System|\/Library|\/etc|\/usr|\/var|\/bin|\/sbin)(?:\s|\/|\*|$)/i, label: "rm -rf on system/home path" },
   { re: /\brm\s+-[a-z]*r[a-z]*f?\s+\/\s*$/i, label: "rm -rf /" },
   // Disk destruction
   { re: /\bmkfs(\.\w+)?\b/i, label: "mkfs" },
@@ -25,7 +25,7 @@ const DENY_PATTERNS = [
   { re: /\bInvoke-Expression\b|\biex\s*\(/i, label: "PowerShell Invoke-Expression" },
   { re: /\b(?:iwr|Invoke-WebRequest)\b[^|;&]*\|\s*iex\b/i, label: "PowerShell download|iex" },
   // Permission nukes
-  { re: /\bchmod\s+(?:-R\s+)?(?:777|a\+rwx)\s+\/(?:\s|$)/i, label: "chmod 777 /" },
+  { re: /\bchmod\s+(?:-R\s+)?(?:777|a\+rwx)(?:\s+-R)?\s+\/(?:\s|\*|$)/i, label: "chmod 777 /" },
   { re: /\bchown\s+-R\s+\S+\s+\/(?:\s|$)/i, label: "chown -R /" },
   // Fork bomb
   { re: /:\s*\(\s*\)\s*\{\s*:\s*\|\s*:\s*&\s*\}\s*;\s*:/, label: "fork bomb" },

@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { appendLog, boundExistingLog } from "./bounded-log.js";
 
-const SENSITIVE_KEY = /(secret|token|password|passwd|credential|authorization|cookie|api[-_]?key|control[-_]?pin|^pin$)/i;
+const SENSITIVE_KEY = /(secret|token|password|passwd|credential|authorization|cookie|api[-_]?key|private[-_]?key|access[-_]?key|session[-_]?key|control[-_]?pin|^pin$|^key$|(^|_)auth($|_))/i;
 const CONTENT_KEY = /^(content|old_string|new_string|patch|body|data|text|base64|image)$/i;
 
 function redactInlineSecrets(text) {
@@ -11,6 +11,7 @@ function redactInlineSecrets(text) {
   }
   return text
     .replace(/((?:secret[-_]?key|access[-_]?token|api[-_]?key|password|passwd|token)\s*[=:]\s*)[^\s&"']+/gi, "$1[redacted]")
+    .replace(/(\b[a-z][a-z0-9+.-]*:\/\/)[^\/\s@"']+@/gi, "$1[redacted]@")
     .replace(/\bBearer\s+[A-Za-z0-9._~+/=-]+/g, "Bearer [redacted]")
     .replace(/\bsk-[A-Za-z0-9_-]{16,}\b/g, "[redacted]");
 }
